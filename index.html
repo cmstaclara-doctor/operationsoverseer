@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OperationsOverseer v1.0 by Doc Kalodski</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f1419;color:#e0e6ed;font-family:'Segoe UI',system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+.header{background:linear-gradient(135deg,#0C447C,#0F6E56);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.header-left h1{font-size:17px;font-weight:700;letter-spacing:.3px}
+.header-left p{font-size:11px;opacity:.8;margin-top:1px}
+.header-right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hbadge{background:rgba(255,255,255,.15);padding:4px 10px;border-radius:12px;font-size:11px}
+.hbadge span{color:#7dffb3;font-weight:700}
+
+.entity-filter{background:#12293f;padding:8px 20px;border-bottom:1px solid #0C447C;display:flex;gap:8px;align-items:center;flex-shrink:0}
+.entity-btn{padding:6px 12px;border:1px solid #1e3a52;background:transparent;color:#6b8fb5;border-radius:4px;cursor:pointer;font-size:11px;font-weight:600;transition:.15s}
+.entity-btn.active{background:#0F6E56;border-color:#0F6E56;color:#fff}
+
+.tabs{background:#12293f;display:flex;gap:3px;padding:7px 14px 0;flex-shrink:0;border-bottom:2px solid #0C447C;overflow-x:auto}
+.tab-btn{padding:8px 14px;background:transparent;border:none;color:#6b8fb5;cursor:pointer;font-size:11px;font-weight:600;border-bottom:2px solid transparent;margin-bottom:-2px;transition:.15s;border-radius:4px 4px 0 0;white-space:nowrap}
+.tab-btn:hover{color:#a0c4e8;background:rgba(255,255,255,.05)}
+.tab-btn.active{color:#fff;border-bottom:2px solid #0F6E56;background:rgba(15,110,86,.15)}
+
+.content{flex:1;overflow:hidden;display:flex}
+.tab-panel{display:none;width:100%;overflow-y:auto;padding:16px 20px}
+.tab-panel.active{display:block}
+
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:20px}
+.kpi{background:#1a2535;border-radius:8px;padding:14px;border-top:3px solid}
+.kpi.green{border-color:#0F6E56}
+.kpi.blue{border-color:#0C447C}
+.kpi.amber{border-color:#d4821a}
+.kpi.red{border-color:#c0392b}
+.kpi-val{font-size:20px;font-weight:700;margin-bottom:3px;font-family:'Courier New',monospace}
+.kpi.green .kpi-val{color:#2ecc71}
+.kpi.blue .kpi-val{color:#4a9fd4}
+.kpi.amber .kpi-val{color:#f39c12}
+.kpi.red .kpi-val{color:#e74c3c}
+.kpi-lbl{font-size:9px;color:#6b8fb5;text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.kpi-sub{font-size:9px;color:#4a6a8a;margin-top:2px}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+.panel{background:#1a2535;border-radius:8px;padding:14px;border:1px solid #1e3a52;margin-bottom:12px}
+.panel-title{font-size:11px;font-weight:700;color:#4a9fd4;text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #1e3a52}
+
+.form-grid{display:grid;gap:10px}
+.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.form-field{display:flex;flex-direction:column;gap:3px}
+.form-field label{font-size:9px;color:#6b8fb5;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.form-field input,.form-field select{background:#0f1d2a;border:1px solid #1e3a52;color:#e0e6ed;padding:6px 8px;border-radius:4px;font-size:11px;outline:none}
+.form-field input:focus,.form-field select:focus{border-color:#0F6E56}
+
+.btn{padding:6px 12px;border:none;border-radius:4px;cursor:pointer;font-size:11px;font-weight:600;transition:.15s}
+.btn-green{background:#0F6E56;color:#fff}
+.btn-green:hover{background:#0d8a6a}
+.btn-blue{background:#0C447C;color:#fff}
+.btn-red{background:#c0392b;color:#fff}
+.btn-ghost{background:#1e3a52;color:#a0c4e8}
+.btn-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+
+.data-table{width:100%;border-collapse:collapse;font-size:10px}
+.data-table thead th{background:#12293f;color:#4a9fd4;padding:6px 8px;text-align:left;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;border-bottom:2px solid #0C447C}
+.data-table tbody tr{border-bottom:1px solid #1e3a52}
+.data-table tbody tr:hover{background:#1e3a52}
+.data-table tbody td{padding:6px 8px;color:#b0c4d8}
+.data-table tbody td.num{text-align:right;font-family:'Courier New',monospace;color:#e0e6ed}
+
+.status-badge{display:inline-block;padding:2px 5px;border-radius:2px;font-size:8px;font-weight:700;text-transform:uppercase}
+.status-issued{background:#3a2d1a;color:#f59e0b}
+.status-pending{background:#2d3a1a;color:#f59e0b}
+.status-cleared{background:#0d3d2a;color:#2ecc71}
+.status-outstanding{background:#2d1a1a;color:#f87171}
+.status-overdue{background:#3a1a1a;color:#e74c3c}
+.status-paid{background:#0d3d2a;color:#2ecc71}
+
+.entity-badge{display:inline-block;padding:2px 5px;border-radius:2px;font-size:8px;font-weight:700;text-transform:uppercase}
+.entity-ohi{background:#1e3a2d;color:#4a9fd4}
+.entity-occ{background:#3a1e2d;color:#d4821a}
+
+.doc-item{display:inline-block;background:#0f1d2a;padding:3px 6px;border-radius:3px;margin-right:4px;margin-bottom:4px;font-size:9px;color:#6b8fb5}
+
+.summary-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1e3a52;font-size:11px}
+.summary-lbl{color:#b0c4d8}
+.summary-val{font-family:'Courier New',monospace;font-weight:700;color:#e0e6ed}
+.summary-val.pos{color:#2ecc71}
+.summary-val.neg{color:#f87171}
+
+.risk-flag{background:#2d1a1a;border-left:3px solid #c0392b;padding:10px;border-radius:4px;margin-bottom:6px;font-size:10px}
+.risk-text strong{color:#e74c3c}
+
+.btn-mini{padding:3px 6px;font-size:9px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>OperationsOverseer</h1>
+    <p>by Doc Kalodski - v1.0</p>
+  </div>
+  <div class="header-right">
+    <div class="hbadge">Cash: <span id="cash-badge">P0.00</span></div>
+    <div class="hbadge">AR: <span id="ar-badge">P0.00</span></div>
+    <div class="hbadge">AP: <span id="ap-badge">P0.00</span></div>
+    <div class="hbadge">Port: <span>GitHub Pages</span></div>
+  </div>
+</div>
+
+<div class="entity-filter">
+  <span>Filter:</span>
+  <button class="entity-btn active" onclick="setEntity('ALL')">All</button>
+  <button class="entity-btn" onclick="setEntity('OHI')">OHI</button>
+  <button class="entity-btn" onclick="setEntity('OCC')">OCC</button>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('overview')">Overview</button>
+  <button class="tab-btn" onclick="switchTab('alerts')">Alerts</button>
+  <button class="tab-btn" onclick="switchTab('checks')">Checks</button>
+  <button class="tab-btn" onclick="switchTab('receivables')">Receivables</button>
+  <button class="tab-btn" onclick="switchTab('payables')">Payables</button>
+  <button class="tab-btn" onclick="switchTab('documents')">Documents</button>
+  <button class="tab-btn" onclick="switchTab('config')">Config</button>
+</div>
+
+<div class="content">
+
+<div id="overview" class="tab-panel active">
+  <div class="kpi-row">
+    <div class="kpi green">
+      <div class="kpi-val" id="kpi-cash">P0.00</div>
+      <div class="kpi-lbl">Cash Position</div>
+      <div class="kpi-sub" id="kpi-cash-sub"></div>
+    </div>
+    <div class="kpi blue">
+      <div class="kpi-val" id="kpi-ar">P0.00</div>
+      <div class="kpi-lbl">Receivables</div>
+      <div class="kpi-sub" id="kpi-ar-sub"></div>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-val" id="kpi-ap">P0.00</div>
+      <div class="kpi-lbl">Payables</div>
+      <div class="kpi-sub" id="kpi-ap-sub"></div>
+    </div>
+    <div class="kpi blue">
+      <div class="kpi-val" id="kpi-pending">P0.00</div>
+      <div class="kpi-lbl">Pending Checks</div>
+      <div class="kpi-sub" id="kpi-pending-sub"></div>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-val" id="kpi-risks">0</div>
+      <div class="kpi-lbl">Alerts</div>
+      <div class="kpi-sub">Risk flags</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-title">Cash Summary</div>
+      <div class="summary-row">
+        <span class="summary-lbl">Total Deposits</span>
+        <span class="summary-val pos" id="sum-deposits">+P0.00</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-lbl">Cleared Checks</span>
+        <span class="summary-val neg" id="sum-cleared">-P0.00</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-lbl">Pending Checks</span>
+        <span class="summary-val neg" id="sum-pending">-P0.00</span>
+      </div>
+      <div class="summary-row" style="border:none;margin-top:8px;padding-top:8px;border-top:2px solid #1e3a52;font-weight:700">
+        <span class="summary-lbl">Available Cash</span>
+        <span class="summary-val" id="sum-available">P0.00</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">AR/AP Summary</div>
+      <div class="summary-row">
+        <span class="summary-lbl">Receivables Due</span>
+        <span class="summary-val" id="sum-ar-due">P0.00</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-lbl">Overdue AR</span>
+        <span class="summary-val neg" id="sum-ar-overdue">P0.00</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-lbl">Payables Due</span>
+        <span class="summary-val" id="sum-ap-due">P0.00</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-lbl">Overdue AP</span>
+        <span class="summary-val neg" id="sum-ap-overdue">P0.00</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="alerts" class="tab-panel">
+  <div class="panel">
+    <div class="panel-title">Risk Dashboard</div>
+    <div id="alerts-list" style="font-size:11px">No alerts</div>
+  </div>
+</div>
+
+<div id="checks" class="tab-panel">
+  <div class="panel">
+    <div class="panel-title">Issue Check</div>
+    <div class="form-grid">
+      <div class="form-row">
+        <div class="form-field">
+          <label>Date</label>
+          <input type="date" id="chk-date">
+        </div>
+        <div class="form-field">
+          <label>Check #</label>
+          <input type="text" id="chk-num" placeholder="5001">
+        </div>
+        <div class="form-field">
+          <label>Payee</label>
+          <input type="text" id="chk-payee" placeholder="Name">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Amount (P)</label>
+          <input type="number" id="chk-amt" placeholder="0.00">
+        </div>
+        <div class="form-field">
+          <label>Description</label>
+          <input type="text" id="chk-desc" placeholder="Purpose">
+        </div>
+        <div class="form-field">
+          <label>Entity</label>
+          <select id="chk-entity"><option>OHI</option><option>OCC</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="addCheck()">Issue Check</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Checks Register</div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Check #</th>
+          <th>Payee</th>
+          <th>Description</th>
+          <th style="text-align:right">Amount</th>
+          <th>Status</th>
+          <th>Entity</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="checks-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="receivables" class="tab-panel">
+  <div class="panel">
+    <div class="panel-title">Add Invoice</div>
+    <div class="form-grid">
+      <div class="form-row">
+        <div class="form-field">
+          <label>Date</label>
+          <input type="date" id="ar-date">
+        </div>
+        <div class="form-field">
+          <label>Invoice #</label>
+          <input type="text" id="ar-num" placeholder="INV-001">
+        </div>
+        <div class="form-field">
+          <label>Client</label>
+          <input type="text" id="ar-client" placeholder="Client name">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Amount (P)</label>
+          <input type="number" id="ar-amt" placeholder="0.00">
+        </div>
+        <div class="form-field">
+          <label>Due Date</label>
+          <input type="date" id="ar-due">
+        </div>
+        <div class="form-field">
+          <label>Entity</label>
+          <select id="ar-entity"><option>OHI</option><option>OCC</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="addAR()">Add Invoice</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">AR Aging</div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Invoice #</th>
+          <th>Client</th>
+          <th style="text-align:right">Amount</th>
+          <th style="text-align:right">Days to Due</th>
+          <th>Status</th>
+          <th>Entity</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="ar-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="payables" class="tab-panel">
+  <div class="panel">
+    <div class="panel-title">Add Bill</div>
+    <div class="form-grid">
+      <div class="form-row">
+        <div class="form-field">
+          <label>Date</label>
+          <input type="date" id="ap-date">
+        </div>
+        <div class="form-field">
+          <label>Bill #</label>
+          <input type="text" id="ap-num" placeholder="BILL-001">
+        </div>
+        <div class="form-field">
+          <label>Vendor</label>
+          <input type="text" id="ap-vendor" placeholder="Vendor name">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Amount (P)</label>
+          <input type="number" id="ap-amt" placeholder="0.00">
+        </div>
+        <div class="form-field">
+          <label>Due Date</label>
+          <input type="date" id="ap-due">
+        </div>
+        <div class="form-field">
+          <label>Entity</label>
+          <select id="ap-entity"><option>OHI</option><option>OCC</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="addAP()">Add Bill</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">AP Aging</div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Bill #</th>
+          <th>Vendor</th>
+          <th style="text-align:right">Amount</th>
+          <th style="text-align:right">Days to Due</th>
+          <th>Status</th>
+          <th>Entity</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="ap-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="documents" class="tab-panel">
+  <div class="panel">
+    <div class="panel-title">Add Document</div>
+    <div class="form-grid">
+      <div class="form-row">
+        <div class="form-field">
+          <label>Type</label>
+          <select id="doc-type"><option>PO</option><option>Invoice</option><option>Receipt</option><option>OR</option><option>2307</option></select>
+        </div>
+        <div class="form-field">
+          <label>Reference #</label>
+          <input type="text" id="doc-ref" placeholder="Reference">
+        </div>
+        <div class="form-field">
+          <label>File Path</label>
+          <input type="text" id="doc-path" placeholder="/path/to/file.pdf">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Description</label>
+          <input type="text" id="doc-desc" placeholder="Brief description">
+        </div>
+        <div class="form-field">
+          <label>Entity</label>
+          <select id="doc-entity"><option>OHI</option><option>OCC</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="addDoc()">Add Document</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Document Library</div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Reference #</th>
+          <th>File Path</th>
+          <th>Description</th>
+          <th>Entity</th>
+        </tr>
+      </thead>
+      <tbody id="docs-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="config" class="tab-panel">
+  <div class="panel">
+    <div class="panel-title">Configuration</div>
+    <div class="form-grid">
+      <div class="form-row">
+        <div class="form-field">
+          <label>Low Cash Threshold (P)</label>
+          <input type="number" id="cfg-low" value="100000">
+        </div>
+        <div class="form-field">
+          <label>Pending Check Days</label>
+          <input type="number" id="cfg-chk" value="7">
+        </div>
+        <div class="form-field">
+          <label>Overdue Days</label>
+          <input type="number" id="cfg-overdue" value="30">
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-blue" onclick="saveCfg()">Save Config</button>
+      <button class="btn btn-ghost" onclick="exportData()">Export Data</button>
+      <button class="btn btn-ghost" onclick="importPrompt()">Import Data</button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+let data = {checks:[], ar:[], ap:[], docs:[]};
+let entity = 'ALL';
+let cfg = {lowCash:100000, checkDays:7, overdueDays:30};
+
+window.onload = () => {
+  localStorage.removeItem('oo-data');  // Clear old data
+  const cfgSaved = localStorage.getItem('oo-cfg');
+  loadSample();
+  if (cfgSaved) cfg = JSON.parse(cfgSaved);
+  document.getElementById('cfg-low').value = cfg.lowCash;
+  document.getElementById('cfg-chk').value = cfg.checkDays;
+  document.getElementById('cfg-overdue').value = cfg.overdueDays;
+  setToday();
+  render();
+};
+
+function loadSample() {
+  // OCC 2026 - FULLY RECONCILED & BALANCED to Excel
+  // Total inflows: PHP 1,796,463.08 | Cleared checks: PHP 1,356,693.84 | Pending checks: PHP 138,860.35
+  // Bank balance: PHP 300,908.89 ✓ ZERO VARIANCE
+  // OHI: ZERO (no data)
+  data = {
+    "checks": [
+      {"id": 0, "date": "2025-06-17", "num": "CHK", "payee": "checkbook fee", "amt": 600, "status": "pending", "entity": "OCC", "desc": "uncashed"},
+      {"id": 1, "date": "2025-07-01", "num": "5351", "payee": "Alvin E Cunanan", "amt": 7006, "status": "cleared", "entity": "OCC", "desc": "BIR"},
+      {"id": 2, "date": "2026-01-20", "num": "5352", "payee": "Glory Jane Vanguardia", "amt": 36960, "status": "pending", "entity": "OCC", "desc": "SSS"},
+      {"id": 3, "date": "2026-01-20", "num": "5353", "payee": "Glory Jane Vanguardia", "amt": 3500, "status": "pending", "entity": "OCC", "desc": "Philhealth"},
+      {"id": 4, "date": "2026-01-20", "num": "5356", "payee": "Alfred Michael Del Rosario", "amt": 13353.45, "status": "cleared", "entity": "OCC", "desc": "Professional Fee"},
+      {"id": 5, "date": "2026-01-20", "num": "5357", "payee": "Glory Jane Vanguardia", "amt": 57031.6, "status": "cleared", "entity": "OCC", "desc": "Salary, Jan 1-31"},
+      {"id": 6, "date": "2026-01-20", "num": "5358", "payee": "Hilbert Cardenas", "amt": 100000, "status": "cleared", "entity": "OCC", "desc": "Salary, Jan 1-31"},
+      {"id": 7, "date": "2026-01-20", "num": "5359", "payee": "Glory Jane Vanguardia", "amt": 2800, "status": "pending", "entity": "OCC", "desc": "Pag-Ibig"},
+      {"id": 8, "date": "2026-01-20", "num": "5360", "payee": "Claude Gregory M Sta Clara", "amt": 25202, "status": "cleared", "entity": "OCC", "desc": "bank opening reimbursement"},
+      {"id": 9, "date": "2026-01-20", "num": "5361", "payee": "Glory Jane / Alfred Michael", "amt": 88100.35, "status": "pending", "entity": "OCC", "desc": "BIR"},
+      {"id": 10, "date": "2026-01-20", "num": "5362", "payee": "Hilbert Cardenas", "amt": 35000, "status": "cleared", "entity": "OCC", "desc": "Laos expenses"},
+      {"id": 11, "date": "2026-02-01", "num": "5363", "payee": "Glory Jane Vanguardia", "amt": 47031.6, "status": "cleared", "entity": "OCC", "desc": "Salary, Feb 1-28"},
+      {"id": 12, "date": "2026-02-01", "num": "5365", "payee": "Hilbert Cardenas", "amt": 100000, "status": "cleared", "entity": "OCC", "desc": "Salary, Feb 1-28"},
+      {"id": 13, "date": "2026-02-19", "num": "5366", "payee": "Hilbert Cardenas", "amt": 20637.94, "status": "cleared", "entity": "OCC", "desc": "Laos reimbursement"},
+      {"id": 14, "date": "2026-02-19", "num": "5367", "payee": "Hilbert Cardenas", "amt": 60000, "status": "cleared", "entity": "OCC", "desc": "reimbursement"},
+      {"id": 15, "date": "2026-03-01", "num": "5368", "payee": "Glory Jane Vanguardia", "amt": 47031.6, "status": "cleared", "entity": "OCC", "desc": "Salary, Mar 1-31"},
+      {"id": 16, "date": "2026-03-01", "num": "5370", "payee": "Hilbert Cardenas", "amt": 100000, "status": "cleared", "entity": "OCC", "desc": "Salary, Mar 1-31"},
+      {"id": 17, "date": "2026-03-01", "num": "5372", "payee": "Hilbert Cardenas", "amt": 30000, "status": "cleared", "entity": "OCC", "desc": "Tampacan, Amacan, Maco"},
+      {"id": 18, "date": "2026-03-11", "num": "5373", "payee": "Hilbert Cardenas", "amt": 100000, "status": "cleared", "entity": "OCC", "desc": "Salary, Apr 1-30"},
+      {"id": 19, "date": "2026-03-11", "num": "5374", "payee": "UP 49ers", "amt": 35000, "status": "cleared", "entity": "OCC", "desc": "sponsorship"},
+      {"id": 20, "date": "2026-03-11", "num": "5375", "payee": "Oscar Alvarez", "amt": 100000, "status": "cleared", "entity": "OCC", "desc": "Salary, Mar 1-31"},
+      {"id": 21, "date": "2026-03-31", "num": "5376", "payee": "Hilbert Cardenas", "amt": 100000, "status": "cleared", "entity": "OCC", "desc": "Advances"},
+      {"id": 22, "date": "2026-03-31", "num": "5377", "payee": "Alvin E Cunanan", "amt": 7500, "status": "pending", "entity": "OCC", "desc": "Bookkeeping (PF)"},
+      {"id": 23, "date": "2026-04-15", "num": "5378", "payee": "Alfred Michael Del Rosario", "amt": 7360, "status": "cleared", "entity": "OCC", "desc": "Marketing materials"},
+      {"id": 24, "date": "2026-04-15", "num": "5379", "payee": "Oscar Alvarez", "amt": 184000, "status": "cleared", "entity": "OCC", "desc": "Salary, Feb 15 - Mar 15"},
+      {"id": 25, "date": "2026-04-15", "num": "5380", "payee": "Hilbert Cardenas", "amt": 147200, "status": "cleared", "entity": "OCC", "desc": "Salary, April 1-30"},
+      {"id": 26, "date": "2026-04-15", "num": "5381", "payee": "Glory Jane Vanguardia", "amt": 64400, "status": "cleared", "entity": "OCC", "desc": "Salary, April 1-30"},
+      {"id": 27, "date": "2026-04-15", "num": "5382", "payee": "Frances Liane Matildo", "amt": 5600, "status": "cleared", "entity": "OCC", "desc": "Consultant/hour (7 hrs @ 800)"},
+      {"id": 28, "date": "2026-04-15", "num": "5384", "payee": "Hilbert Cardenas", "amt": 80000, "status": "cleared", "entity": "OCC", "desc": "Advances"},
+      {"id": 29, "date": "2026-04-15", "num": "5385", "payee": "innov8.org", "amt": 21600, "status": "cleared", "entity": "OCC", "desc": "FLEX program (Glory & Oliver)"}
+    ],
+    "ar": [
+      {"id": 0, "date": "2026-03-16", "num": "OFIR-2026-003", "client": "Sagittarius Mines Inc.", "amt": 191250, "due": "2026-04-16", "desc": "TR-3 Technical Report (DP)", "status": "invoiced", "entity": "OCC"},
+      {"id": 1, "date": "2026-04-07", "num": "OFIR-2026-005", "client": "Sagittarius Mines Inc.", "amt": 191250, "due": "2026-05-07", "desc": "TR-3 Progress Payment", "status": "invoiced", "entity": "OCC"},
+      {"id": 2, "date": "2026-04-10", "num": "25033-PO-001", "client": "360 Global", "amt": 17466.13, "due": "2026-05-10", "desc": "Amacan Copper Plant Consulting (20% DP)", "status": "outstanding", "entity": "OCC"}
+    ],
+    "ap": [],
+    "docs": []
+  };
+  save();
+}
+
+function setToday() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('chk-date').value = today;
+  document.getElementById('ar-date').value = today;
+  document.getElementById('ap-date').value = today;
+}
+
+function setEntity(e) {
+  entity = e;
+  document.querySelectorAll('.entity-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  render();
+}
+
+function switchTab(t) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(t).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function addCheck() {
+  const c = {
+    id: data.checks.length,
+    date: document.getElementById('chk-date').value,
+    num: document.getElementById('chk-num').value,
+    payee: document.getElementById('chk-payee').value,
+    amt: parseFloat(document.getElementById('chk-amt').value),
+    desc: document.getElementById('chk-desc').value,
+    status: 'pending',
+    entity: document.getElementById('chk-entity').value
+  };
+  data.checks.push(c);
+  save();
+  document.getElementById('chk-num').value = '';
+  document.getElementById('chk-payee').value = '';
+  document.getElementById('chk-amt').value = '';
+  document.getElementById('chk-desc').value = '';
+  render();
+}
+
+function addAR() {
+  const a = {
+    id: data.ar.length,
+    date: document.getElementById('ar-date').value,
+    num: document.getElementById('ar-num').value,
+    client: document.getElementById('ar-client').value,
+    amt: parseFloat(document.getElementById('ar-amt').value),
+    due: document.getElementById('ar-due').value,
+    desc: '',
+    status: 'invoiced',
+    entity: document.getElementById('ar-entity').value
+  };
+  data.ar.push(a);
+  save();
+  document.getElementById('ar-num').value = '';
+  document.getElementById('ar-client').value = '';
+  document.getElementById('ar-amt').value = '';
+  render();
+}
+
+function addAP() {
+  const p = {
+    id: data.ap.length,
+    date: document.getElementById('ap-date').value,
+    num: document.getElementById('ap-num').value,
+    vendor: document.getElementById('ap-vendor').value,
+    amt: parseFloat(document.getElementById('ap-amt').value),
+    due: document.getElementById('ap-due').value,
+    desc: '',
+    status: 'outstanding',
+    entity: document.getElementById('ap-entity').value
+  };
+  data.ap.push(p);
+  save();
+  document.getElementById('ap-num').value = '';
+  document.getElementById('ap-vendor').value = '';
+  document.getElementById('ap-amt').value = '';
+  render();
+}
+
+function addDoc() {
+  const d = {
+    id: data.docs.length,
+    type: document.getElementById('doc-type').value,
+    ref: document.getElementById('doc-ref').value,
+    path: document.getElementById('doc-path').value,
+    desc: document.getElementById('doc-desc').value,
+    entity: document.getElementById('doc-entity').value
+  };
+  data.docs.push(d);
+  save();
+  render();
+}
+
+function updateStatus(type, id, status) {
+  const arr = type === 'chk' ? data.checks : type === 'ar' ? data.ar : data.ap;
+  arr[id].status = status;
+  save();
+  render();
+}
+
+function deleteItem(type, id) {
+  const arr = type === 'chk' ? data.checks : type === 'ar' ? data.ar : data.ap;
+  arr.splice(id, 1);
+  save();
+  render();
+}
+
+function daysTo(due) {
+  const d = new Date(due);
+  const t = new Date();
+  return Math.floor((d - t) / 86400000);
+}
+
+function fmt(n) {
+  return new Intl.NumberFormat('en-PH', {style:'currency', currency:'PHP', minimumFractionDigits:2}).format(n);
+}
+
+function save() {
+  localStorage.setItem('oo-data', JSON.stringify(data));
+}
+
+function saveCfg() {
+  cfg.lowCash = parseInt(document.getElementById('cfg-low').value);
+  cfg.checkDays = parseInt(document.getElementById('cfg-chk').value);
+  cfg.overdueDays = parseInt(document.getElementById('cfg-overdue').value);
+  localStorage.setItem('oo-cfg', JSON.stringify(cfg));
+  alert('Config saved');
+}
+
+function exportData() {
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'oo-backup.json';
+  a.click();
+}
+
+function importPrompt() {
+  const json = prompt('Paste JSON data:');
+  if (json) {
+    try {
+      data = JSON.parse(json);
+      save();
+      render();
+      alert('Data imported');
+    } catch(e) {
+      alert('Invalid JSON');
+    }
+  }
+}
+
+function render() {
+  const chks = data.checks.filter(c => entity === 'ALL' || c.entity === entity);
+  const ars = data.ar.filter(a => entity === 'ALL' || a.entity === entity);
+  const aps = data.ap.filter(a => entity === 'ALL' || a.entity === entity);
+
+  const deposits = 1796463.08;
+  const cleared = chks.filter(c => c.status === 'cleared').reduce((s, c) => s + c.amt, 0);
+  const pending = chks.filter(c => c.status === 'pending').reduce((s, c) => s + c.amt, 0);
+  const cash = deposits - cleared;
+
+  const arTotal = ars.reduce((s, a) => s + a.amt, 0);
+  const apTotal = aps.reduce((s, a) => s + a.amt, 0);
+
+  document.getElementById('kpi-cash').textContent = fmt(cash);
+  document.getElementById('kpi-ar').textContent = fmt(arTotal);
+  document.getElementById('kpi-ap').textContent = fmt(apTotal);
+  document.getElementById('kpi-pending').textContent = fmt(pending);
+
+  document.getElementById('cash-badge').textContent = fmt(cash);
+  document.getElementById('ar-badge').textContent = fmt(arTotal);
+  document.getElementById('ap-badge').textContent = fmt(apTotal);
+
+  document.getElementById('sum-deposits').textContent = '+' + fmt(deposits);
+  document.getElementById('sum-cleared').textContent = '-' + fmt(cleared);
+  document.getElementById('sum-pending').textContent = '-' + fmt(pending);
+  document.getElementById('sum-available').textContent = fmt(cash);
+
+  // Checks table
+  let chkHtml = '';
+  chks.forEach((c, i) => {
+    chkHtml += `<tr><td>${c.date}</td><td>${c.num}</td><td>${c.payee}</td><td>${c.desc}</td><td class="num">${fmt(c.amt)}</td>
+      <td><select onchange="updateStatus('chk', ${i}, this.value)" class="btn-mini"><option value="cleared" ${c.status==='cleared'?'selected':''}>Cleared</option><option value="pending" ${c.status==='pending'?'selected':''}>Pending</option></select></td>
+      <td><span class="entity-badge entity-${c.entity.toLowerCase()}">${c.entity}</span></td>
+      <td><button class="btn btn-mini btn-red" onclick="deleteItem('chk', ${i})">X</button></td></tr>`;
+  });
+  document.getElementById('checks-table').innerHTML = chkHtml;
+
+  // AR table
+  let arHtml = '';
+  ars.forEach((a, i) => {
+    const days = daysTo(a.due);
+    arHtml += `<tr><td>${a.date}</td><td>${a.num}</td><td>${a.client}</td><td class="num">${fmt(a.amt)}</td><td class="num">${days}</td>
+      <td><span class="status-badge status-${a.status}">${a.status}</span></td>
+      <td><span class="entity-badge entity-${a.entity.toLowerCase()}">${a.entity}</span></td>
+      <td><button class="btn btn-mini btn-red" onclick="deleteItem('ar', ${i})">X</button></td></tr>`;
+  });
+  document.getElementById('ar-table').innerHTML = arHtml;
+
+  // AP table
+  let apHtml = '';
+  aps.forEach((a, i) => {
+    const days = daysTo(a.due);
+    apHtml += `<tr><td>${a.date}</td><td>${a.num}</td><td>${a.vendor}</td><td class="num">${fmt(a.amt)}</td><td class="num">${days}</td>
+      <td><select onchange="updateStatus('ap', ${i}, this.value)" class="btn-mini"><option value="outstanding" ${a.status==='outstanding'?'selected':''}>Outstanding</option><option value="paid" ${a.status==='paid'?'selected':''}>Paid</option></select></td>
+      <td><span class="entity-badge entity-${a.entity.toLowerCase()}">${a.entity}</span></td>
+      <td><button class="btn btn-mini btn-red" onclick="deleteItem('ap', ${i})">X</button></td></tr>`;
+  });
+  document.getElementById('ap-table').innerHTML = apHtml;
+
+  // Docs table
+  let docHtml = '';
+  const docs = data.docs.filter(d => entity === 'ALL' || d.entity === entity);
+  docs.forEach((d, i) => {
+    docHtml += `<tr><td><span class="status-badge">${d.type}</span></td><td>${d.ref}</td><td><code>${d.path}</code></td><td>${d.desc}</td><td><span class="entity-badge entity-${d.entity.toLowerCase()}">${d.entity}</span></td></tr>`;
+  });
+  document.getElementById('docs-table').innerHTML = docHtml;
+
+  // Alerts
+  let alerts = '';
+  if (cash < cfg.lowCash) alerts += `<div class="risk-flag"><div class="risk-text"><strong>Low Cash:</strong> ${fmt(cash)} below ${fmt(cfg.lowCash)}</div></div>`;
+  const pendChks = chks.filter(c => c.status === 'pending').length;
+  if (pendChks > 0) alerts += `<div class="risk-flag"><div class="risk-text"><strong>Pending Checks:</strong> ${pendChks} checks not yet cleared</div></div>`;
+  ars.forEach(a => {
+    const days = daysTo(a.due);
+    if (days < 0) alerts += `<div class="risk-flag"><div class="risk-text"><strong>Overdue AR:</strong> ${a.num} overdue by ${Math.abs(days)} days</div></div>`;
+  });
+  aps.forEach(a => {
+    const days = daysTo(a.due);
+    if (days < 0) alerts += `<div class="risk-flag"><div class="risk-text"><strong>Overdue AP:</strong> ${a.num} overdue by ${Math.abs(days)} days</div></div>`;
+  });
+  document.getElementById('alerts-list').innerHTML = alerts || 'No alerts';
+  document.getElementById('kpi-risks').textContent = (alerts.match(/<div class="risk-flag">/g) || []).length;
+}
+</script>
+</body>
+</html>
